@@ -6,6 +6,7 @@ std::string label;
 SkyPromptAPI::Prompt grabPrompt{"", 0, 0, SkyPromptAPI::PromptType::kHintHoldAndKeep};
 std::array<SkyPromptAPI::Prompt, 1> prompts = {grabPrompt};
 SkyPromptAPI::ClientID clientID;
+bool floatingPrompt = true;
 
 class MyPromptSink : public SkyPromptAPI::PromptSink {
 public:
@@ -41,7 +42,9 @@ class TheSink : public BSTEventSink<TESGrabReleaseEvent> {
             auto ref = event->ref && event->ref.get() ? event->ref.get() : nullptr;
             if (ref && ObjectIsThrowable(ref->GetBaseObject()->GetFormType())) {
                 prompts[0].text = label;
-                prompts[0].refid = ref->GetFormID();
+                if (floatingPrompt) {
+                    prompts[0].refid = ref->GetFormID();
+                }
                 auto inputMgr = BSInputDeviceManager::GetSingleton();
                 std::pair<RE::INPUT_DEVICE, uint32_t> key{INPUT_DEVICE::kKeyboard, 0};
                 
@@ -73,6 +76,7 @@ void OnMessage(SKSE::MessagingInterface::Message* message) {
         std::string filePath = "Data/SKSE/Plugins/GrabAndThrowUI.ini";
         if (ini.LoadFile(filePath.c_str()) == SI_OK) {
             label = ini.GetValue("Main", "sLabel", "");
+            floatingPrompt = ini.GetBoolValue("Main", "bFloatingPrompt", true);
         }
     }
 }
